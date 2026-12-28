@@ -5201,7 +5201,7 @@ if(polState.built)return;polState.built=!0;
 for(let i=0;i<3;i++){let u=buildPoliceDrone();u.group.scale.setScalar(0.91);u.group.visible=!1;mt.add(u.group);polState.units.push(u)}
 for(let i=0;i<2;i++){let h=qK(8);
 let lab=polLabel("משטרה","#2a7fff");lab.position.set(0,4.34,0.84);h.group.add(lab);
-h.group.position.set(i?-17:17,31,-34);mt.add(h.group);polState.helis.push(h)}}
+h.group.position.set(i?-6.4:6.4,21.2,-25);mt.add(h.group);polState.helis.push(h)}}
 function ensurePolUI(){
 if(polUI)return;
 let root=document.createElement("div");
@@ -5225,6 +5225,7 @@ let P=polState;
 P.active=!1;P.wanted=0;P.gap=26;P.heat=0;P.cooldown=0;P.chaseT=0;P.caughtT=0;P.heliMode="patrol";P.diveT=0;
 P.lastRings=0;P.lastNear=0;
 for(let u of P.units)u.group.visible=!1;
+for(let i=0;i<P.helis.length;i++){P.helis[i].group.position.set(i?-6.4:6.4,21.2,-25);P.helis[i].group.visible=!0}
 if(polUI){polUI.stars.style.display="none";polUI.banner.style.display="none";polUI.heat.style.display="none"}}
 function policeCaught(kind){
 let P=polState;
@@ -5327,12 +5328,12 @@ tx=k.px+side*7.5;ty=k.py+6.8+Math.sin(t*1.8+i*2)*0.6;tz=-13;ry=Math.PI+side*0.35
 let p=h.group.position,lm=Math.min(1,dt*1.7);
 p.x+=(tx-p.x)*lm;p.y+=(ty-p.y)*lm;p.z+=(tz-p.z)*lm}
 else{
-tx=side*17+Math.sin(t*0.4+i*3)*3;ty=31+Math.sin(t*0.9+i*2.4)*1.1;tz=-34;ry=side*0.25;
-let p=h.group.position,lm=Math.min(1,dt*0.9);
+tx=k.px*0.55+side*6.4+Math.sin(t*0.4+i*3)*0.8;ty=k.py+8.2+Math.sin(t*0.9+i*2.4)*0.8;tz=-25;ry=side*0.25;
+let p=h.group.position,lm=Math.min(1,dt*1.8);
 p.x+=(tx-p.x)*lm;p.y+=(ty-p.y)*lm;p.z+=(tz-p.z)*lm}
 h.group.rotation.y+=(ry-h.group.rotation.y)*Math.min(1,dt*2.2);
 h.group.rotation.z=Math.sin(t*1.3+i*2)*0.06;
-h.group.rotation.x=engaged?0.1:0.04;h.group.visible=engaged;
+h.group.rotation.x=engaged?0.1:0.04;h.group.visible=!0;
 for(let sp of h.spinners)sp.o.rotation[sp.axis]+=dt*80*sp.speed}
 /* ממשק */
 let showStars=playing&&(P.active||P.heat>0.05);
