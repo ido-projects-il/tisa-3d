@@ -17,6 +17,99 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Aria
 <div data-generated-space-root=""></div>
 <script>
 (function(){
+  // מונה מבקרים: כל מבקר נספר פעם אחת בלבד (בכניסה הראשונה מהמכשיר הזה),
+  // כניסות חוזרות רק קוראות את המספר בלי להעלות אותו. מוצג בחלון הליגה השבועית בלבד
+  var NS = 'tisa3d-ido-7f3k9x', KEY = 'visitors';
+  var COUNTED_KEY = 'tisa3d-visitor-counted';
+  var PENDING_KEY = 'tisa3d-visitor-counting';
+  function markCounted(){
+    try { localStorage.setItem(COUNTED_KEY, '1'); } catch (e) {}
+    try { sessionStorage.setItem(COUNTED_KEY, '1'); } catch (e) {}
+    try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
+  }
+  var alreadyCounted = false;
+  try { alreadyCounted = localStorage.getItem(COUNTED_KEY) === '1'; } catch (e) {}
+  if (!alreadyCounted) {
+    // תאימות לאחור: מי שנספר בגרסה הקודמת (סימון לסשן בלבד) לא ייספר שוב
+    try { alreadyCounted = sessionStorage.getItem(COUNTED_KEY) === '1' ||
+                           sessionStorage.getItem('tisa3d-visit-counted') === '1'; } catch (e) {}
+  }
+  // שומר זמני: אם לשונית אחרת/רענון כבר באמצע ספירה, לא סופרים שוב.
+  // הסימון הקבוע נכתב רק אחרי ספירה שהצליחה, כדי שמבקר שהיה אופליין ייספר בכניסה הבאה.
+  var countPending = false;
+  if (!alreadyCounted) {
+    try {
+      var pendingAt = Number(localStorage.getItem(PENDING_KEY) || 0);
+      countPending = pendingAt > 0 && (Date.now() - pendingAt) < 30000;
+      if (!countPending) localStorage.setItem(PENDING_KEY, String(Date.now()));
+    } catch (e) {}
+  }
+  var pill = null;
+  var visitorCount = null;
+
+  function leagueSheet(){
+    var closeBtn = document.querySelector('button[aria-label="סגור את הליגה השבועית"]');
+    if (!closeBtn || !closeBtn.parentElement) return null;
+    var wrap = closeBtn.parentElement.children[1];
+    return wrap ? wrap.firstElementChild : null;
+  }
+  var lastCheck = 0, pending = false;
+  function syncPlacement(){
+    if (!pill || visitorCount === null) return;
+    if (pill.isConnected) return;
+    var now = Date.now();
+    if (now - lastCheck < 350) {
+      if (!pending) { pending = true; setTimeout(function(){ pending = false; syncPlacement(); }, 360); }
+      return;
+    }
+    lastCheck = now;
+    var sheet = leagueSheet();
+    if (!sheet) return;
+    // מתחת לכותרת הדביקה של חלון הליגה, מעל טבלת הדירוג
+    sheet.insertBefore(pill, sheet.children[1] || null);
+  }
+  function showPill(count){
+    visitorCount = count;
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'visitor-counter';
+      pill.setAttribute('role', 'status');
+      pill.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:10px 14px;border-radius:16px;background:rgba(255,201,61,.12);border:1px solid rgba(255,201,61,.35);color:#fff7ea;font:800 14.5px system-ui,sans-serif;white-space:nowrap';
+    }
+    pill.setAttribute('aria-label', 'מספר המבקרים במשחק: ' + count);
+    pill.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffc93d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>' + Number(count).toLocaleString('he-IL') + ' מבקרים במשחק</span>';
+    syncPlacement();
+  }
+  function load(attempt){
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+    fetch('https://abacus.jasoncameron.dev/' + ((alreadyCounted || countPending) ? 'get' : 'hit') + '/' + NS + '/' + KEY,
+          ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function(r){ if (timer) clearTimeout(timer); if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){
+        if (!d || typeof d.value !== 'number') throw new Error('bad value');
+        // אם רק חיכינו לספירה של לשונית אחרת, לא מסמנים — היא תסמן כשתצליח
+        if (!countPending) markCounted();
+        showPill(d.value);
+      })
+      .catch(function(){
+        if (timer) clearTimeout(timer);
+        // ניסיון חוזר אחד, בקריאה בלבד כדי לא לספור פעמיים; אם גם הוא נכשל — פשוט לא מוצג מונה,
+        // והשומר הזמני מתנקה כדי שהכניסה הבאה תנסה לספור שוב
+        if (attempt < 1) { alreadyCounted = true; setTimeout(function(){ load(attempt + 1); }, 3000); }
+        else if (!countPending) { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+      });
+  }
+  var root = document.querySelector('[data-generated-space-root]');
+  if (root && window.MutationObserver) {
+    new MutationObserver(syncPlacement).observe(root, { childList: true, subtree: true });
+  }
+  setInterval(syncPlacement, 1500);
+  if (window.fetch) load(0);
+})();
+</script>
+<script>
+(function(){
   window.__shareRecord = function(score, racePlace){
     var url = 'https://ido-projects-il.github.io/tisa-3d/';
     var lines = [];
